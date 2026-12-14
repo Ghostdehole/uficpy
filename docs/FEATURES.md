@@ -2,7 +2,7 @@
 
 uficpy 使用官方 scrcpy 的 Android 服务端，观看和操作界面运行在浏览器中。两者共享采集与控制协议，但桌面客户端的播放器、录制器、USB 驱动和窗口功能不会随着 JAR 一起获得。
 
-以下对照以 [scrcpy 5.0.1](https://github.com/Genymobile/scrcpy/tree/v5.0.1) 和本分支的 **uficpy 2.3.0** 为准。2.3.0 尚待审阅发布，新增功能的自动测试不代替 Android 真机测试。
+以下对照以 [scrcpy 5.1](https://github.com/Genymobile/scrcpy/tree/v5.1) 和 **uficpy 2.3.0** 为准。实际支持情况还取决于 Android 版本、固件和浏览器。
 
 ## 已实现
 
@@ -59,12 +59,12 @@ uficpy 使用官方 scrcpy 的 Android 服务端，观看和操作界面运行�
 
 ## 官方文档
 
-- [视频、编码和方向](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/video.md)
-- [控制、剪贴板与文件拖放](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/control.md)
-- [设备电源与应用启动](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/device.md)
-- [音频](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/audio.md) · [录制](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/recording.md)
-- [虚拟显示](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/virtual-display.md) · [相机](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/camera.md)
-- [键盘](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/keyboard.md) · [鼠标](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/mouse.md) · [手柄](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/gamepad.md)
-- [OTG](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/otg.md) · [V4L2](https://github.com/Genymobile/scrcpy/blob/v5.0.1/doc/v4l2.md)
+- [视频、编码和方向](https://github.com/Genymobile/scrcpy/blob/v5.1/doc/video.md)
+- [控制、剪贴板与文件拖放](https://github.com/Genymobile/scrcpy/blob/v5.1/doc/control.md)
+- [设备电源与应用启动](https://github.com/Genymobile/scrcpy/blob/v5.1/doc/device.md)
+- [音频](https://github.com/Genymobile/scrcpy/blob/v5.1/doc/audio.md) · [录制](https://github.com/Genymobile/scrcpy/blob/v5.1/doc/recording.md)
+- [虚拟显示](https://github.com/Genymobile/scrcpy/blob/v5.1/doc/virtual-display.md) · [相机](https://github.com/Genymobile/scrcpy/blob/v5.1/doc/camera.md)
+- [键盘](https://github.com/Genymobile/scrcpy/blob/v5.1/doc/keyboard.md) · [鼠标](https://github.com/Genymobile/scrcpy/blob/v5.1/doc/mouse.md) · [手柄](https://github.com/Genymobile/scrcpy/blob/v5.1/doc/gamepad.md)
+- [OTG](https://github.com/Genymobile/scrcpy/blob/v5.1/doc/otg.md) · [V4L2](https://github.com/Genymobile/scrcpy/blob/v5.1/doc/v4l2.md)
 
 剪贴板读取在 5 秒内没有回复时，会重建共享采集连接，避免迟到内容发送给另一位观看者。画面会短暂重连，正在录制的片段会结束并保留下载入口。

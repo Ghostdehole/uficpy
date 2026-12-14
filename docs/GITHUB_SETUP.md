@@ -1,6 +1,6 @@
 # 构建与发布
 
-`Build and Release` 负责测试、编译和发布，使用仓库自带的 `GITHUB_TOKEN`，需要 `contents: write` 权限。PR 只运行测试。
+`Build and Release` 负责测试、编译和发布，使用仓库自带的 `GITHUB_TOKEN`，需要 `contents: write` 权限。PR 使用只读权限，运行同一套核心同步检查、测试和预览打包，不发布 Release。
 
 ## 触发方式
 
@@ -8,7 +8,9 @@
 - 手动运行：`scrcpy_version` 可填 `latest`、`locked` 或具体版本号。
 - 定时任务：每天 UTC 03:23 检查上游；应用版本、核心版本和提交没有变化时跳过发布。
 
-核心下载后会核对官方 SHA-256 和协议文件。协议发生变化会中止发布，不直接替换 JAR。
+同步脚本会核对官方版本、协议源码、JAR 的 SHA-256 和归档内容。已锁定版本的官方摘要如果发生变化，也会停止。下载遇到 503、连接超时等临时故障时，最多尝试 3 次；校验失败不会重试。
+
+如果日志中出现 `requires protocol/options review`，说明上游的受检源码发生了变化。先对比日志列出的文件，检查连接顺序、帧格式、控制消息和启动参数，必要时适配后端并补测试。确认兼容后更新 `scripts/core-contract.json`，执行 `python3 scripts/sync_core.py --version latest`，把生成的 `scrcpy-server.jar`、`core-lock.json` 和 `version.txt` 一起提交。旧版完整校验记录按版本保存在 `previous_versions`，可用具体版本号复现；新版本不能混用不同版本的文件摘要。
 
 ## 版本与附件
 
