@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// scrcpy v5.0.1 AudioConfig and AudioRawRecorder specify 48 kHz stereo,
+// scrcpy v5.1 AudioConfig and AudioRawRecorder specify 48 kHz stereo,
 // signed 16-bit little-endian PCM, in blocks of at most 1024 stereo samples.
 const audioSampleRate = 48000
 const audioChannels = 2
@@ -109,7 +109,7 @@ func consumeAudio(ctx context.Context, conn net.Conn, h *hub) {
 		b, err := readAudioPacket(conn)
 		if err != nil {
 			if ctx.Err() == nil {
-				h.audioStatus("error", "音频流已停止，视频和控制仍可使用："+err.Error())
+				h.audioStatus("error", "音频流已停止，投屏可能会重新连接："+err.Error())
 			}
 			return
 		}
