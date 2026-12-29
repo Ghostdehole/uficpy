@@ -29,9 +29,11 @@ jobs:
         with:
           persist-credentials: false
       - name: Download latest official scrcpy and verify compatibility
+        id: core
         run: python3 scripts/sync_core.py --version "$SCRCPY_REQUEST"
       - name: Skip unchanged scheduled releases
         id: check
+        if: steps.core.outputs.verified == 'true'
         env:
           EVENT_NAME: ${{ github.event_name }}
         run: python3 scripts/release_needed.py

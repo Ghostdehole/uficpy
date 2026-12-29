@@ -6,11 +6,11 @@
 
 - 推送 `main`：使用最新稳定版 scrcpy 构建。
 - 手动运行：`scrcpy_version` 可填 `latest`、`locked` 或具体版本号。
-- 定时任务：每天 UTC 03:23 检查上游；应用版本、核心版本和提交没有变化时跳过发布。
+- 定时任务：每天 UTC 03:23 检查上游；应用版本、核心版本和提交没有变化时跳过发布。上游新版有待审阅的源码变化时，Actions 会给出警告，在运行摘要中列出版本和文件名，保留当前 Release，不打包、不发布。
 
-同步脚本会核对官方版本、协议源码、JAR 的 SHA-256 和归档内容。已锁定版本的官方摘要如果发生变化，也会停止。下载遇到 503、连接超时等临时故障时，最多尝试 3 次；校验失败不会重试。
+同步脚本会核对官方版本、协议源码、JAR 的 SHA-256 和归档内容。临时故障时，每个地址最多尝试 3 次。源码站持续返回 503 等临时 HTTP 错误时，脚本会改用 GitHub Contents API，版本、路径和预期摘要不变。下载最终失败、已锁定版本的摘要变化或 JAR 校验不通过，定时任务也会报错。
 
-如果日志中出现 `requires protocol/options review`，说明上游的受检源码发生了变化。先对比日志列出的文件，检查连接顺序、帧格式、控制消息和启动参数，必要时适配后端并补测试。确认兼容后更新 `scripts/core-contract.json`，执行 `python3 scripts/sync_core.py --version latest`，把生成的 `scrcpy-server.jar`、`core-lock.json` 和 `version.txt` 一起提交。旧版完整校验记录按版本保存在 `previous_versions`，可用具体版本号复现；新版本不能混用不同版本的文件摘要。
+PR、推送、手动构建和本地同步遇到同样的源码变化时仍会报错（`requires protocol/options review`）。先对比日志列出的文件，检查连接顺序、帧格式、控制消息和启动参数，必要时适配后端并补测试。确认兼容后更新 `scripts/core-contract.json`，执行 `python3 scripts/sync_core.py --version latest`，把生成的 `scrcpy-server.jar`、`core-lock.json` 和 `version.txt` 一起提交。旧版完整校验记录按版本保存在 `previous_versions`，可用具体版本号复现；新版本不能混用不同版本的文件摘要。
 
 ## 版本与附件
 
