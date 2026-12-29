@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Fetch latest official core; stop if the reviewed wire/options contract changed."""
-import argparse, hashlib, io, json, os, pathlib, re, sys, time, urllib.error, urllib.request, zipfile
+import argparse, base64, hashlib, io, json, os, pathlib, re, sys, time, urllib.error, urllib.request, zipfile
 from http.client import IncompleteRead
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 API = 'https://api.github.com/repos/Genymobile/scrcpy/releases/'
+TRANSIENT_HTTP = (408, 429, 500, 502, 503, 504)
 SOURCES = {
     'Streamer.java': 'device/Streamer.java',
     'DesktopConnection.java': 'device/DesktopConnection.java',
@@ -26,7 +27,7 @@ def fetch(url, limit=4*1024*1024):
             break
         except urllib.error.HTTPError as exc:
             exc.close()
-            if exc.code not in (408, 429, 500, 502, 503, 504) or attempt == 2:
+            if exc.code not in TRANSIENT_HTTP or attempt == 2:
                 raise
             reason = f'HTTP {exc.code}'
         except urllib.error.URLError as exc:
@@ -43,6 +44,32 @@ def fetch(url, limit=4*1024*1024):
     if len(data) > limit:
         raise RuntimeError('Download exceeds expected size: ' + url)
     return data
+
+def fetch_source(tag, relative):
+    path = 'server/src/main/java/com/genymobile/scrcpy/' + relative
+    try:
+        return fetch(f'https://raw.githubusercontent.com/Genymobile/scrcpy/{tag}/{path}')
+    except urllib.error.HTTPError as exc:
+        if exc.code not in TRANSIENT_HTTP:
+            raise
+        print(f'HTTP {exc.code} reading {relative}; trying GitHub Contents API', file=sys.stderr)
+    # Same official repository and tag. The caller checks the decoded bytes
+    # against the same reviewed digest regardless of the transport.
+    item = json.loads(fetch(f'https://api.github.com/repos/Genymobile/scrcpy/contents/{path}?ref={tag}'))
+    if item['type'] != 'file' or item['path'] != path or item['encoding'] != 'base64':
+        raise RuntimeError('Unexpected GitHub source response: ' + relative)
+    return base64.b64decode(item['content'].replace('\n', ''), validate=True)
+
+def version_key(version):
+    major, minor, *patch = version.split('.')
+    return int(major), int(minor), int(patch[0]) if patch else 0
+
+def report_review(tag, changed):
+    message = f"scrcpy {tag} 待审阅：{', '.join(changed)} 已变化。本次未发布，现有版本不变。"
+    print('::warning::' + message)
+    if os.getenv('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+            print(f'### {message}\n\n请按 `docs/GITHUB_SETUP.md` 核对协议及启动参数后更新审阅记录。', file=summary)
 
 def main():
     parser = argparse.ArgumentParser()
@@ -73,10 +100,14 @@ def main():
     expected = contract.get('previous_versions', {}).get(version, contract['source_sha256'])
     changed = []
     for name, relative in SOURCES.items():
-        source = fetch(f'https://raw.githubusercontent.com/Genymobile/scrcpy/{tag}/server/src/main/java/com/genymobile/scrcpy/{relative}')
+        source = fetch_source(tag, relative)
         if hashlib.sha256(source).hexdigest() != expected[name]:
             changed.append(name)
-    if changed:
+    # Only a newer upstream version can enter review on the daily check.
+    # PRs, pushes, manual builds and changes to a known tag still fail.
+    pending = (changed and os.getenv('GITHUB_EVENT_NAME') == 'schedule' and version == 'latest'
+               and version_key(tag[1:]) > max(version_key(pinned['version']), version_key(contract['reviewed_version'])))
+    if changed and not pending:
         raise RuntimeError(f'scrcpy {tag} requires protocol/options review: '+', '.join(changed)+
                            '. Adapt code/tests and update scripts/core-contract.json; no release was published.')
     expected_url = f'https://github.com/Genymobile/scrcpy/releases/download/{tag}/scrcpy-server-{tag}'
@@ -88,10 +119,16 @@ def main():
     with zipfile.ZipFile(io.BytesIO(jar)) as archive:
         if 'classes.dex' not in archive.namelist() or archive.testzip():
             raise RuntimeError('Invalid Android server JAR')
+    if pending:
+        report_review(tag, changed)
+        return
     lock = {'version': tag[1:], 'sha256': digest[7:], 'source': release['html_url']}
     (ROOT/'scrcpy-server.jar').write_bytes(jar)
     (ROOT/'version.txt').write_text(tag[1:]+'\n')
     (ROOT/'core-lock.json').write_text(json.dumps(lock, indent=2)+'\n')
+    if os.getenv('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+            print('verified=true', file=output)
     print(f'Official scrcpy {tag}: checksum and reviewed source contract verified')
 
 if __name__ == '__main__':
